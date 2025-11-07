@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joey Math Homework Tycoon</title>
+<style>
+  :root{--bg:#0f172a;--panel:#0b1220;--accent:#ffb86b;--muted:#94a3b8;--good:#4ade80}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+  body{margin:0;background:linear-gradient(180deg,var(--bg),#071029);color:#e6eef8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:20px}
+  .game{width:100%;max-width:980px;background:linear-gradient(180deg,#07122655,#0b1326aa);border-radius:12px;padding:16px;box-shadow:0 10px 30px rgba(2,6,23,.7)}
+  header{display:flex;justify-content:space-between;align-items:center}
+  h1{margin:0;font-size:1.2rem}
+  .top-row{display:flex;gap:12px;align-items:center}
+  .stat{background:var(--panel);padding:10px;border-radius:10px;min-width:120px;text-align:center}
+  .grid{display:grid;grid-template-columns:1fr 340px;gap:12px;margin-top:12px}
+  .panel{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;min-height:200px}
+  button{background:linear-gradient(90deg,#1f6feb,#2ac3ff);border:none;color:#02102a;padding:8px 12px;border-radius:8px;cursor:pointer}
+  .muted{color:var(--muted);font-size:0.92rem}
+  .friends{display:flex;gap:8px;margin-top:8px}
+  .friend{background:#081426;padding:8px;border-radius:8px;flex:1;text-align:center}
+  .inventory-list{display:flex;flex-wrap:wrap;gap:8px}
+  .item{background:#07182a;padding:8px;border-radius:8px;min-width:120px}
+  label.switch{position:relative;display:inline-block;width:46px;height:26px}
+  label.switch input{display:none}
+  .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#223142;border-radius:26px}
+  .slider:before{position:absolute;content:"";height:20px;width:20px;left:3px;top:3px;background:white;border-radius:50%;transition:0.2s}
+  input:checked + .slider{background:#60a5fa}
+  input:checked + .slider:before{transform:translateX(20px)}
+  .log{max-height:180px;overflow:auto;padding:8px;background:#051023;border-radius:8px;margin-top:8px}
+  .footer{display:flex;justify-content:space-between;margin-top:12px}
+  .big-btn{font-weight:700;padding:12px 16px;font-size:1rem}
+  .danger{background:linear-gradient(90deg,#ff7b7b,#ffb3b3)}
+  .upgrade{display:flex;justify-content:space-between;align-items:center;padding:8px;background:#07182a;border-radius:8px;margin-bottom:8px}
+  .center{display:flex;gap:8px;align-items:center}
+  .quiz-box{background:#081225;padding:12px;border-radius:8px}
+  .day-night{font-size:0.9rem}
+  @media (max-width:880px){.grid{grid-template-columns:1fr;}
+    .top-row{flex-direction:column;align-items:flex-start;gap:8px}
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <header>
+    <h1>Joey Math Homework Tycoon</h1>
+    <div class="top-row">
+      <div class="stat">BurnBucks: <div id="burn" style="font-weight:700">0</div></div>
+      <div class="stat">JoeyBucks: <div id="joey" style="font-weight:700">0</div></div>
+      <div class="stat day-night">Day <span id="day">0</span> • <span id="timeOfDay">Day</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="saveBtn">Save</button>
+        <button id="resetBtn" class="danger">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-weight:700;font-size:1.1rem">Actions</div>
+            <div class="muted">Do homework to earn BurnBucks. Upgrades and friends boost earnings.</div>
+          </div>
+          <div class="center">
+            <button id="doHomework" class="big-btn">Do Homework (+15)</button>
+            <button id="searchBtn">Search (for boosts)</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="display:flex;gap:8px">
+            <div style="flex:1">
+              <div style="font-weight:700">Inventory</div>
+              <div class="inventory-list" id="inventoryList"></div>
+            </div>
+            <div style="width:240px">
+              <div style="font-weight:700">Friends & Woke</div>
+              <div class="friends">
+                <div class="friend"><strong>Joey</strong><div class="muted">You</div><div id="wokeLevel" style="margin-top:6px">Woke: 0</div></div>
+                <div class="friend"><strong>Cameron</strong><div class="muted">Male • Mega Woke</div></div>
+                <div class="friend"><strong>Shaheed</strong><div class="muted">Male</div></div>
+                <div class="friend"><strong>Inspyre</strong><div class="muted">Girl</div></div>
+              </div>
+              <div style="margin-top:8px">
+                <div style="font-weight:700">Boosts from friends</div>
+                <div class="muted">Cameron doubles woke bonus when activated. Shaheed reduces quiz penalty. Inspyre increases search luck.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="log" id="log"></div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">Quizzes & Science Labs</div>
+            <div class="muted">Every 25 homeworks: Quiz. Every 10 days: Science Lab (JoeyBucks challenge).</div>
+          </div>
+          <div>
+            <div>Homeworks done: <span id="hwCount">0</span></div>
+            <div style="margin-top:6px">Next quiz at: <span id="nextQuiz">25</span></div>
+          </div>
+        </div>
+
+        <div id="quizArea" style="margin-top:12px"></div>
+        <div id="labArea" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <div style="font-weight:700">Upgrades</div>
+        <div class="muted">Spend BurnBucks to get multipliers, inventory slots, auto-do features, and "Woke" upgrades.</div>
+        <div id="upgrades"></div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <div style="font-weight:700">Options</div>
+        <div style="margin-top:8px"><label class="switch"><input type="checkbox" id="soundToggle"><span class="slider"></span></label> Sound</div>
+        <div style="margin-top:8px"><label class="switch"><input type="checkbox" id="autodoToggle"><span class="slider"></span></label> Auto-Do Homework</div>
+        <div style="margin-top:8px" class="muted">Adjust save & reset below.</div>
+        <div style="margin-top:10px"><button id="exportBtn">Export Save</button> <button id="importBtn">Import Save</button></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer">
+    <div class="muted">Tip: Use "Search" to find temporary boosts like Good Grade Pencil (bonus +) or Ultra Rare Answer Sheet (guarantees a quiz pass).</div>
+    <div>Version 1 • No graphics • Save localStorage</div>
+  </div>
+</div>
+
+<script>
+/* Joey Math Homework Tycoon
+   Single-file HTML/JS game suitable for embedding (Google Sites embed -> 'Embed code')
+*/
+
+const DEFAULT = {
+  burn: 0, joey: 0, day: 1, timeOfDay: 'Day', hwCount:0, nextQuiz:25, woke:0,
+  inventory: {}, upgrades: {mult:1, extraSlot:0, autoDo:false, wokeBoost:0},
+  friends:{Cameron:true,Shaheed:true,Inspyre:true},
+  settings:{sound:true,autodo:false},
+  lastTick:Date.now(), dayLengthMs:30000 // one in-game day = 30s (adjustable)
+}
+
+let state = load() || DEFAULT;
+let autoDoTimer=null;
+
+function save(){localStorage.setItem('joeyTycoonSave',JSON.stringify(state)); log('Game saved.'); updateUI();}
+function load(){try{const s=localStorage.getItem('joeyTycoonSave'); return s?JSON.parse(s):null}catch(e){return null}}
+function reset(){if(confirm('Reset all progress?')){localStorage.removeItem('joeyTycoonSave'); state=JSON.parse(JSON.stringify(DEFAULT)); updateUI(); log('Reset to defaults.');}}
+
+document.getElementById('saveBtn').onclick = save;
+document.getElementById('resetBtn').onclick = reset;
+
+// Actions
+const BURN_PER_HW = 15;
+function doHomework(){
+  let base = BURN_PER_HW;
+  // inventory boosts active: pencils and pens increase per-hw
+  if(useTemporary('goodPencil')) base += 5; // good grade pencil: +5 for one use
+  if(useTemporary('goodPen')) base += 7;
+  // woke bonus multiplier
+  let mult = state.upgrades.mult * (1 + state.woke*0.02 + state.upgrades.wokeBoost);
+  // friends effects
+  if(state.friends.Cameron) mult += 0.05; // small passive friend bonus
+  if(state.friends.Inspyre) mult += 0.02;
+  const earned = Math.round(base * mult);
+  state.burn += earned;
+  state.hwCount += 1;
+  log(`Did homework: +${earned} BurnBucks (base ${base}, mult ${mult.toFixed(2)})`);
+  // every 25 homeworks -> quiz
+  if(state.hwCount % state.nextQuiz === 0){triggerQuiz();}
+  updateUI();
+}
+
+document.getElementById('doHomework').onclick = doHomework;
+
+// Temporary items management
+function addItem(key, qty=1){state.inventory[key] = (state.inventory[key]||0) + qty; updateUI();}
+function useTemporary(key){ // consumes one and returns true if active
+  if(state.inventory[key] && state.inventory[key] > 0){state.inventory[key]--; return true;} return false;
+}
+
+// Search mechanic to find items
+document.getElementById('searchBtn').onclick = () => {
+  // costless search but cooldown
+  if(!canSearch()) return;
+  doSearch();
+}
+let lastSearch=0;
+function canSearch(){const now=Date.now(); if(now - lastSearch < 5000){alert('Search is on cooldown (5s).'); return false;} return true}
+function doSearch(){lastSearch=Date.now();
+  // chance to find items
+  const r = Math.random();
+  if(r < 0.02){ addItem('ultraAnswer',1); log('You found an Ultra Rare Answer Sheet! (Auto-pass next quiz)'); }
+  else if(r < 0.15){ addItem('goodPen',1); log('Found a Good Grade Pen (+7 on next homework)'); }
+  else if(r < 0.35){ addItem('goodPencil',1); log('Found a Good Grade Pencil (+5 on next homework)'); }
+  else if(r < 0.55){ addItem('energyDrink',1); log('Found an Energy Drink (temporary auto-do boost)'); }
+  else { const small = Math.floor(Math.random()*30)+5; state.burn += small; log(`Found ${small} BurnBucks while searching.`); }
+  updateUI();
+}
+
+// Quiz system
+function triggerQuiz(){const quizArea = document.getElementById('quizArea'); quizArea.innerHTML='';
+  // If player has ultraAnswer, auto-pass
+  if(state.inventory['ultraAnswer']>0){state.inventory['ultraAnswer']--; state.burn += 500; log('Ultra Answer Sheet used! Auto-pass quiz: +500 BurnBucks'); updateUI(); return;}
+  // Create a math quiz: moderately tricky
+  const a = Math.floor(Math.random()*12)+5;
+  const b = Math.floor(Math.random()*12)+5;
+  const op = ['+','-','*'][Math.floor(Math.random()*3)];
+  let correct;
+  if(op==='+') correct = a+b; else if(op==='-') correct = a-b; else correct = a*b;
+  const box = document.createElement('div'); box.className='quiz-box';
+  box.innerHTML = `<div style="font-weight:700">Quiz Time! (Homeworks done: ${state.hwCount})</div>
+    <div class="muted">Answer this to win 500 BurnBucks. Wrong answer: -100 BurnBucks.</div>
+    <div style="margin-top:8px">Solve: <strong>${a} ${op} ${b} = ?</strong></div>
+    <input id='quizAns' style='margin-top:8px;padding:6px;width:120px' autofocus>
+    <div style='margin-top:8px'><button id='submitQuiz'>Submit</button></div>`;
+  quizArea.appendChild(box);
+  document.getElementById('submitQuiz').onclick = ()=>{
+    const v = Number(document.getElementById('quizAns').value);
+    if(v === correct){ state.burn += 500; log('Quiz correct! +500 BurnBucks'); }
+    else { const penalty = state.friends.Shaheed ? 50 : 100; state.burn -= penalty; log(`Wrong! -${penalty} BurnBucks`); }
+    quizArea.innerHTML=''; updateUI();
+  };
+}
+
+// Science Lab every 10 days
+function triggerLab(){const labArea = document.getElementById('labArea'); labArea.innerHTML='';
+  const difficulty = Math.min(5, Math.floor(state.day/10)+1);
+  // generate challenge: find next number in sequence
+  const sequences = [
+    {q:[2,4,6,8],ans:10},
+    {q:[3,6,12],ans:24},
+    {q:[1,1,2,3,5],ans:8},
+    {q:[2,3,5,7,11],ans:13},
+    {q:[4,8,16,32],ans:64}
+  ];
+  const pick = sequences[Math.floor(Math.random()*sequences.length)];
+  const rewardJB = 10 * difficulty; // JoeyBucks reward
+  const box = document.createElement('div'); box.className='quiz-box';
+  box.innerHTML = `<div style="font-weight:700">Science Lab Challenge (Day ${state.day})</div>
+    <div class='muted'>This challenge can earn JoeyBucks (worth 5x BurnBucks). Solve to win ${rewardJB} JoeyBucks.</div>
+    <div style='margin-top:8px'>Sequence: <strong>${pick.q.join(', ')}, ...</strong></div>
+    <input id='labAns' style='margin-top:8px;padding:6px;width:120px'>
+    <div style='margin-top:8px'><button id='submitLab'>Submit</button></div>`;
+  labArea.appendChild(box);
+  document.getElementById('submitLab').onclick = ()=>{
+    const v = Number(document.getElementById('labAns').value);
+    if(v === pick.ans){ state.joey += rewardJB; log(`Lab success! +${rewardJB} JoeyBucks (worth ${rewardJB*5} BurnBucks)`); }
+    else { log('Lab failed — learn and try again next lab.'); }
+    labArea.innerHTML=''; updateUI();
+  };
+}
+
+// Upgrades list
+const UPGRADE_LIST = [
+  {id:'mult1', name:'Homework Multiplier +10%', desc:'Increase homework earnings by 10%.', cost:200, apply: ()=>state.upgrades.mult *= 1.10},
+  {id:'mult2', name:'Homework Multiplier +25%', desc:'Increase homework earnings by 25%.', cost:800, apply: ()=>state.upgrades.mult *= 1.25},
+  {id:'slots', name:'Extra Inventory Slot', desc:'Carry more temporary items.', cost:150, apply: ()=>state.upgrades.extraSlot += 1},
+  {id:'woke1', name:'Woke Boost I', desc:'+1 to Woke level and small passive bonus.', cost:300, apply: ()=>{ state.woke += 1; state.upgrades.wokeBoost += 0.03 }},
+  {id:'woke2', name:'Woke Boost II', desc:'+3 Woke and stronger bonus.', cost:1200, apply: ()=>{ state.woke += 3; state.upgrades.wokeBoost += 0.12 }},
+  {id:'autodo', name:'Auto-Do Helper', desc:'Automatically do homework every 5s when toggled.', cost:1000, apply: ()=>state.upgrades.autoDo=true},
+];
+
+function buyUpgrade(id){const u = UPGRADE_LIST.find(x=>x.id===id); if(!u) return; if(state.burn < u.cost){alert('Not enough BurnBucks'); return;} state.burn -= u.cost; u.apply(); log(`Bought upgrade: ${u.name}`); updateUI();}
+
+// UI build
+function renderUpgrades(){const el = document.getElementById('upgrades'); el.innerHTML=''; UPGRADE_LIST.forEach(u=>{
+  const node = document.createElement('div'); node.className='upgrade';
+  node.innerHTML = `<div><div style='font-weight:700'>${u.name}</div><div class='muted'>${u.desc} <span style='color:var(--muted)'>(${u.cost} Burn)</span></div></div>
+    <div><button data-id='${u.id}'>Buy</button></div>`;
+  el.appendChild(node);
+});
+  el.querySelectorAll('button').forEach(b=>b.onclick = ()=>buyUpgrade(b.dataset.id));
+}
+
+// Inventory UI
+function renderInventory(){const list = document.getElementById('inventoryList'); list.innerHTML='';
+  for(const key in state.inventory){const qty = state.inventory[key]; if(qty<=0) continue; const n = document.createElement('div'); n.className='item'; n.innerHTML = `<div style='font-weight:700'>${prettyName(key)}</div><div class='muted'>x${qty}</div><div style='margin-top:8px'><button data-key='${key}'>Use</button></div>`; list.appendChild(n);} 
+  list.querySelectorAll('button').forEach(b=>b.onclick = ()=>{useInventoryItem(b.dataset.key);});
+}
+
+function prettyName(k){const map={goodPencil:'Good Grade Pencil',goodPen:'Good Grade Pen',ultraAnswer:'Ultra Answer Sheet',energyDrink:'Energy Drink'}; return map[k]||k}
+function useInventoryItem(k){if(!state.inventory[k]) return; if(k==='ultraAnswer'){alert('Ultra Answer Sheets auto-apply on quiz. Keeping it until a quiz happens.'); return;} if(k==='energyDrink'){ state.upgrades.mult *= 1.20; state.inventory[k]--; log('Used Energy Drink: +20% multiplier for subsequent homeworks (permanent until reload)'); updateUI(); return;} if(k==='goodPencil' || k==='goodPen'){ state.inventory[k]--; log(`Used ${prettyName(k)}: will add to next homework.`); updateUI(); return; } updateUI(); }
+
+// Logging
+function log(msg){const el = document.getElementById('log'); const time = new Date().toLocaleTimeString(); el.innerHTML = `<div>[${time}] ${msg}</div>` + el.innerHTML;}
+
+// Auto-do
+document.getElementById('autodoToggle').onchange = (e)=>{state.settings.autodo = e.target.checked; if(e.target.checked) startAutoDo(); else stopAutoDo(); save();}
+function startAutoDo(){if(autoDoTimer) clearInterval(autoDoTimer); autoDoTimer = setInterval(()=>{ doHomework(); }, 5000); log('Auto-Do started.');}
+function stopAutoDo(){ if(autoDoTimer) clearInterval(autoDoTimer); autoDoTimer = null; log('Auto-Do stopped.'); }
+
+// Day/night cycle
+let tickTimer = setInterval(gameTick, 1000);
+function gameTick(){
+  // progress time; each state.dayLengthMs increases day counter
+  const now=Date.now();
+  if(now - state.lastTick >= state.dayLengthMs){ state.lastTick = now; state.day += 1; state.timeOfDay = (state.timeOfDay==='Day')? 'Night':'Day'; log(`It is now ${state.timeOfDay} of Day ${state.day}`);
+    // every 10 days trigger lab
+    if(state.day % 10 === 0){ triggerLab(); }
+    updateUI();
+  }
+}
+
+// Save on unload
+window.addEventListener('beforeunload', save);
+
+// Options: export/import
+document.getElementById('exportBtn').onclick = ()=>{ const data = JSON.stringify(state); prompt('Copy your save data:', data); }
+document.getElementById('importBtn').onclick = ()=>{ const d = prompt('Paste save data:'); try{ const parsed = JSON.parse(d); state = parsed; updateUI(); alert('Imported.'); }catch(e){alert('Invalid save data.');} }
+
+document.getElementById('soundToggle').onchange = (e)=>{ state.settings.sound = e.target.checked; save(); }
+
+document.getElementById('saveBtn').onclick = save;
+
+// Helpers
+function updateUI(){ document.getElementById('burn').innerText = state.burn; document.getElementById('joey').innerText = state.joey; document.getElementById('day').innerText = state.day; document.getElementById('timeOfDay').innerText = state.timeOfDay; document.getElementById('hwCount').innerText = state.hwCount; document.getElementById('nextQuiz').innerText = 25; document.getElementById('wokeLevel').innerText = `Woke: ${state.woke}`;
+  renderUpgrades(); renderInventory(); save();
+}
+
+renderUpgrades(); renderInventory(); updateUI();
+
+// initialize some starter items
+if(Object.keys(state.inventory).length===0){ addItem('goodPencil',1); addItem('goodPen',1); }
+
+// Expose a few convenience commands to global for debugging
+window.__joeyState = state;
+
+</script>
+</body>
+</html>
